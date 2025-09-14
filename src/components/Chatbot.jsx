@@ -2,20 +2,26 @@ import React, { useState } from "react";
 
 const Chatbot = ({ inventory, setInventory }) => {
   const [messages, setMessages] = useState([
-    { sender: "bot", text: "👋 Hi! I can help you manage your inventory. Try 'add 5 shoes' or 'view'." },
+    {
+      sender: "bot",
+      text: "👋 Hi! I can help you manage your inventory. Try 'add 5 items', 'remove 2 items', or 'view'.",
+    },
   ]);
   const [input, setInput] = useState("");
 
   const handleSend = () => {
     if (!input.trim()) return;
-    const newMessage = { sender: "user", text: input };
-    setMessages([...messages, newMessage]);
 
-    // Chatbot logic (add, view, etc.)
+    const userMessage = { sender: "user", text: input };
+    setMessages((prev) => [...prev, userMessage]);
+
     const words = input.toLowerCase().split(" ");
-    if (words[0] === "add" && !isNaN(words[1])) {
-      const qty = parseInt(words[1]);
-      const item = words.slice(2).join(" ");
+    const command = words[0];
+    const qty = parseInt(words[1]);
+    const item = words.slice(2).join(" ");
+
+    if (command === "add" && !isNaN(qty)) {
+      // ✅ Add items
       setInventory((prev) => {
         const exists = prev.find((p) => p.name.toLowerCase() === item);
         if (exists) {
@@ -32,10 +38,50 @@ const Chatbot = ({ inventory, setInventory }) => {
         ...prev,
         { sender: "bot", text: `✨ Added ${qty} ${item}(s)` },
       ]);
-    } else if (words[0] === "view") {
+    } else if (command === "remove" && !isNaN(qty)) {
+      // ✅ Remove items
+      setInventory((prev) => {
+        const exists = prev.find((p) => p.name.toLowerCase() === item);
+        if (exists) {
+          if (exists.quantity > qty) {
+            return prev.map((p) =>
+              p.name.toLowerCase() === item
+                ? { ...p, quantity: p.quantity - qty }
+                : p
+            );
+          } else {
+            // remove item completely if qty is less or equal
+            return prev.filter((p) => p.name.toLowerCase() !== item);
+          }
+        } else {
+          return prev; // nothing to remove
+        }
+      });
       setMessages((prev) => [
         ...prev,
-        { sender: "bot", text: JSON.stringify(inventory, null, 2) },
+        { sender: "bot", text: `❌ Removed ${qty} ${item}(s)` },
+      ]);
+    } else if (command === "view") {
+      // ✅ View items
+      if (inventory.length === 0) {
+        setMessages((prev) => [
+          ...prev,
+          { sender: "bot", text: "📦 Inventory is empty." },
+        ]);
+      } else {
+        const list = inventory
+          .map((p) => `${p.name}: ${p.quantity}`)
+          .join(", ");
+        setMessages((prev) => [
+          ...prev,
+          { sender: "bot", text: `📋 Inventory: ${list}` },
+        ]);
+      }
+    } else {
+      // ❓ Unknown command
+      setMessages((prev) => [
+        ...prev,
+        { sender: "bot", text: "⚠️ Unknown command. Try 'add 5 shoes', 'remove 2 shoes', or 'view'." },
       ]);
     }
 
@@ -44,12 +90,11 @@ const Chatbot = ({ inventory, setInventory }) => {
 
   return (
     <div className="flex flex-col h-full border rounded bg-white">
-      {/* Chatbot Heading */}
-    <div className="p-2 border-b bg-gray-100 font-bold text-lg flex items-center">
-    <span role="img" aria-label="chat">💬</span>
-    <span className="ml-2">Inventory Chatbot</span>
- </div>
-
+      {/* Heading */}
+      <div className="p-2 border-b bg-gray-100 font-bold text-lg flex items-center">
+        <span role="img" aria-label="chat">💬</span>
+        <span className="ml-2">Inventory Chatbot</span>
+      </div>
 
       {/* Messages */}
       <div className="flex-1 p-2 overflow-y-auto">
